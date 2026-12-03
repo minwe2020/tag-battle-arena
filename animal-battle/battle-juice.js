@@ -30,7 +30,7 @@
       '<div class="bj-half me"><div class="bj-tag">MY TEAM</div><div class="bj-team">' + team(b.p) + '</div></div>' +
       '<div class="bj-half foe"><div class="bj-tag">' + (boss ? 'BOSS' : 'RIVAL') + '</div><div class="bj-team">' + team(b.e) + '</div></div>' +
       '<div class="bj-split"></div><div class="bj-vs"><span>V</span><span>S</span></div><div class="bj-wave"></div>' +
-      '<div class="bj-arena"><small>' + (boss ? 'BOSS BATTLE' : 'ARENA') + '</small><strong>' + (b.scene && b.scene.name || '') + '</strong>' + (b.scene && elements[b.scene.element] ? '<span class="element ' + b.scene.element + '">' + elements[b.scene.element].name + ' 속성 경기장</span>' : '') + '</div>' +
+      '<div class="bj-arena"><small>' + (boss ? 'BOSS BATTLE' : 'ARENA') + '</small><strong>' + (b.scene && b.scene.name || '') + '</strong>' + (b.scene && elements[b.scene.element] ? '<span class="element ' + b.scene.element + '">' + elements[b.scene.element].name + ' 속성 경기장</span>' : '') + (function () { try { return '<em>' + elements[b.scene.element].name + ' 속성 동료 ' + arenaBonus(b.scene) + '</em>'; } catch (e) { return ''; } })() + '</div>' +
       '<div class="bj-fight">FIGHT!</div><div class="bj-skip">탭해서 건너뛰기</div>');
     document.body.appendChild(o);
     var t = [], finished = false;
@@ -38,7 +38,6 @@
       if (finished) return; finished = true; t.forEach(clearTimeout);
       o.classList.add('out'); later(function () { o.remove(); }, 380);
       if (intro === it) intro = null; it.resolve();
-      try { if (curBattle() === b && b.scene && typeof showArenaNotice === 'function') showArenaNotice(b.scene); } catch (e) { }
     }
     o.addEventListener('click', end);
     t.push(later(function () { snd('boom'); o.classList.add('slam'); }, 520));
@@ -186,10 +185,10 @@
     // 턴 배너
     if (!b.busy) {
       var k = 'p' + b.turn + ':' + b.enemyTurn;
-      if (!m.seen[k]) { m.seen[k] = 1; var show = function () { if (battle === b && !b.busy && !b.over) { banner('mine', '내 턴!', '행동 포인트 ' + b.ap + 'P' + (b.ap >= 4 ? ' · 풀파워!' : '')); snd('ding'); } }; if (intro && intro.promise) intro.promise.then(function () { later(show, 120); }); else later(show, 60); }
+      if (!m.seen[k]) { m.seen[k] = 1; var show = function () { if (battle === b && !b.busy && !b.over) { banner('mine', '내 턴!', '행동 포인트 ' + b.ap + 'P' + (b.ap >= 4 ? ' · 풀파워!' : '')); snd('ding'); } }; if (intro && intro.promise) intro.promise.then(function () { later(show, 420); }); else later(show, 60); }
     } else if (!b.enemyRecap) {
       var k2 = 'e' + b.turn + ':' + b.enemyTurn;
-      if (!m.seen[k2]) { m.seen[k2] = 1; var show2 = function () { if (battle === b && b.busy && !b.over) banner('foe', '상대 턴', josa(nameOf(b.e[b.ei]), '이', '가') + ' 작전을 짜는 중…'); }; if (intro && intro.promise) intro.promise.then(show2); else later(show2, 250); }
+      if (!m.seen[k2]) { m.seen[k2] = 1; var show2 = function () { if (battle === b && b.busy && !b.over) banner('foe', '상대 턴', josa(nameOf(b.e[b.ei]), '이', '가') + ' 작전을 짜는 중…'); }; if (intro && intro.promise) intro.promise.then(function () { later(show2, 420); }); else later(show2, 250); }
     }
     // 제한시간 5초 이하일 때 경기장 테두리 경고
     var st = document.querySelector('.battle-stage'); if (st) st.classList.toggle('bj-hurry', !b.busy && !!b.deadline && clockValue() <= 5 && clockValue() > 0);

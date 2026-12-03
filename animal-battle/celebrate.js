@@ -99,7 +99,7 @@
           cube.style.transform = TILT + 'rotateX(' + (fr[0] + sx * (1 - e)) + 'deg) rotateY(' + (fr[1] + sy * (1 - e)) + 'deg)';
           el.style.transform = 'translateY(' + (-hop) + 'px) scale(' + (1 + .08 * land) + ',' + (1 - .08 * land) + ')';
           if (sh) { var k = 1 - hop / 160; sh.style.transform = 'scale(' + (.55 + .45 * k) + ')'; sh.style.opacity = .25 + .3 * k; }
-          var b = Math.floor(u * 2.5 + .5); if (b > bounced && u < .95) { bounced = b; S.clack(); var c = centerOf(stage); C.puff(c[0], c[1] + 40, 'rgba(255,240,200,.7)'); }
+          var b = Math.floor(u * 2.5 + .5); if (b > bounced && u < .95) { bounced = b; S.clack(); var c = centerOf(stage); C.puff(c[0], c[1] + 46, 'rgba(255,244,214,.38)'); }
           if (u < 1) requestAnimationFrame(f); else { el.style.transform = ''; S.clack(); var c2 = centerOf(stage); C.puff(c2[0], c2[1] + 40); res(); }
         })(t0);
       }, delay || 0);
