@@ -28,9 +28,9 @@
     var team = function (arr) { return arr.map(function (x, i) { return '<div class="bj-mate" style="--i:' + i + ';--c:' + (ELC[x.element] || '#ffd23f') + '">' + portrait(x, true) + '<b>' + x.name + '</b></div>'; }).join(''); };
     var o = el('div', 'bj-intro' + (boss ? ' boss' : ''),
       '<div class="bj-half me"><div class="bj-tag">MY TEAM</div><div class="bj-team">' + team(b.p) + '</div></div>' +
-      '<div class="bj-half foe"><div class="bj-tag">' + (boss ? 'BOSS' : 'RIVAL') + '</div><div class="bj-team">' + team(b.e) + '</div></div>' +
+      '<div class="bj-half foe"><div class="bj-tag">' + (b.rank ? (b.rank.opp.name + ' · ' + (G.RANK ? RANK.tierOf(b.rank.opp.rp).name : '') + ' ' + b.rank.opp.rp).replace(/[<>&]/g, '') : boss ? 'BOSS' : 'RIVAL') + '</div><div class="bj-team">' + team(b.e) + '</div></div>' +
       '<div class="bj-split"></div><div class="bj-vs"><span>V</span><span>S</span></div><div class="bj-wave"></div>' +
-      '<div class="bj-arena"><small>' + (boss ? 'BOSS BATTLE' : 'ARENA') + '</small><strong>' + (b.scene && b.scene.name || '') + '</strong>' + (b.scene && elements[b.scene.element] ? '<span class="element ' + b.scene.element + '">' + elements[b.scene.element].name + ' 속성 경기장</span>' : '') + (function () { try { return '<em>' + elements[b.scene.element].name + ' 속성 동료 ' + arenaBonus(b.scene) + '</em>'; } catch (e) { return ''; } })() + '</div>' +
+      '<div class="bj-arena"><small>' + (b.rank ? 'RANKED MATCH' : boss ? 'BOSS BATTLE' : 'ARENA') + '</small><strong>' + (b.scene && b.scene.name || '') + '</strong>' + (b.scene && elements[b.scene.element] ? '<span class="element ' + b.scene.element + '">' + elements[b.scene.element].name + ' 속성 경기장</span>' : '') + (function () { try { return '<em>' + elements[b.scene.element].name + ' 속성 동료 ' + arenaBonus(b.scene) + '</em>'; } catch (e) { return ''; } })() + '</div>' +
       '<div class="bj-fight">FIGHT!</div><div class="bj-skip">탭해서 건너뛰기</div>');
     document.body.appendChild(o);
     var t = [], finished = false;
@@ -198,5 +198,5 @@
     try { var b = battle, st = document.querySelector('.battle-stage'); if (!b || !st || screen !== 'battle') return; st.classList.toggle('bj-hurry', !b.busy && !b.over && !!b.deadline && clockValue() <= 5 && clockValue() > 0); } catch (e) { }
   }, 300);
 
-  G.BJ = { banner: banner, entry: entryCard };
+  G.BJ = { banner: banner, entry: entryCard, forget: function (b) { memo.delete(b); } };
 })(window);
