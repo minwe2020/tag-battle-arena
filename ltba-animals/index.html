@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LTBA 동물 40종 공격 · 필살기 모션</title>
+<style>
+  :root { --bg:#13121c; --panel:#1d1b2b; --line:#2e2a45; --ink:#efeaff; --dim:#9d96bf; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.45 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif; }
+  header { padding:14px 16px 4px; display:flex; flex-wrap:wrap; gap:8px 14px; align-items:baseline; }
+  h1 { margin:0; font-size:18px; }
+  header span { color:var(--dim); font-size:13px; }
+  .stage { margin:8px 16px; border-radius:14px; overflow:hidden; border:1px solid var(--line); position:relative; aspect-ratio:16/9; max-height:62vh; }
+  canvas { display:block; width:100%; height:100%; }
+  .cap { position:absolute; left:14px; bottom:10px; right:14px; pointer-events:none; text-shadow:0 2px 6px #000a; }
+  .cap b { font-size:20px; } .cap .el { display:inline-block; font-size:12px; padding:1px 8px; border-radius:99px; margin-left:6px; vertical-align:3px; color:#16121f; font-weight:700; }
+  .cap .d { font-size:14px; color:#e6e0ff; margin-top:2px; }
+  .bar { display:flex; flex-wrap:wrap; gap:8px; padding:6px 16px; align-items:center; }
+  button { background:#2a2540; color:var(--ink); border:1px solid #3d3663; border-radius:10px; padding:8px 12px; font:inherit; font-size:14px; cursor:pointer; }
+  button.sp { background:linear-gradient(90deg,#ff7a4a,#ffcf4a); color:#1a1020; border-color:#ffcf4a; font-weight:800; }
+  button:hover { border-color:#a98bff; } button.on { background:#a98bff; color:#16121f; border-color:#a98bff; font-weight:700; }
+  .hint { color:var(--dim); font-size:13px; }
+  .roster { display:grid; grid-template-columns:repeat(auto-fill,minmax(92px,1fr)); gap:8px; padding:8px 16px 20px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:6px 4px 6px; cursor:pointer; text-align:center; }
+  .card:hover { border-color:#a98bff; } .card.on { border-color:#ffd56b; box-shadow:0 0 0 2px #ffd56b55; }
+  .card .im { height:64px; background-size:contain; background-repeat:no-repeat; background-position:center; }
+  .card .nm { font-size:12.5px; margin-top:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .card .ak { font-size:11px; color:var(--dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .card .ak.s { color:#ffcf6a; }
+  .card i { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:4px; vertical-align:1px; }
+</style>
+</head>
+<body>
+<header><h1>LTBA 동물 40종 · 공격 · 필살기</h1><span>캐릭터를 누르면 왼쪽에 서서 일반 공격, 필살기 버튼으로 필살기</span></header>
+<div class="stage" id="stage"><canvas id="c"></canvas><div class="cap" id="cap"></div></div>
+<div class="bar">
+  <button id="again">일반 공격</button>
+  <button id="spb" class="sp">필살기</button>
+  <button id="swap">상대 바꾸기</button>
+  <button id="bat">자동 대결</button>
+  <button id="auto">자동 순환</button>
+  <button id="slow">느리게</button>
+  <button id="snd" class="on">소리 켬</button>
+  <span class="hint" id="hint"></span>
+</div>
+<div class="roster" id="roster"></div>
+<script src="../animal-battle/cr-clean.js?v=motion60"></script>
+<script src="eng/fx.js"></script>
+<script src="eng/cam.js"></script>
+<script src="eng/react.js"></script>
+<script src="eng/attacks.js?v=motion60"></script>
+<script src="eng/show.js"></script>
+<script src="eng/sp.js"></script>
+<script src="eng/sp2.js"></script>
+<script>
+var LIST = [["a01","새싹코","grass"],["a02","이끼뿔","grass"],["a03","꽃집이","grass"],["a04","도토담","grass"],["a05","이끼게","grass"],["a06","물방울이","water"],["a07","파도밤","water"],["a08","빗방울","water"],["a09","물비단","water"],["a10","푸른해마","water"],["a11","불씨갑옷","fire"],["a12","잿불뿔","fire"],["a13","홍염깃","fire"],["a14","노을발","fire"],["a15","노을나비","fire"],["a16","수정깃","ice"],["a17","눈송실","ice"],["a18","서리발","ice"],["a19","얼음결","ice"],["a20","서리펭","ice"],["a21","모래콩","earth"],["a22","돌담곰","earth"],["a23","자갈코","earth"],["a24","모래뿔","earth"],["a25","바위거북","earth"],["a26","번쩍솔","electric"],["a27","빛솔","electric"],["a28","번개콩","electric"],["a29","반짝뿔","electric"],["a30","반짝잠자리","electric"],["a31","구름결","dragon"],["a32","산들용","dragon"],["a33","조약용","dragon"],["a34","달무리","dragon"],["a35","산호해룡","dragon"],["a36","밤초롱","dark"],["a37","밤솔","dark"],["a38","달그늘","dark"],["a39","보랏결","dark"],["a40","밤부엉","dark"]];
+var ELN = { water:'물', fire:'불', grass:'풀', earth:'땅', electric:'번개', ice:'얼음', dragon:'용', dark:'어둠' };
+var BG = { water:['#173a5c','#0c1a2c'], fire:['#5a2414','#1f0d0c'], grass:['#1f4a2a','#0c1c12'], earth:['#4a3720','#1a120b'], electric:['#4a4416','#17150a'], ice:['#2a4a62','#0f1a26'], dragon:['#1d4a44','#0b1b1a'], dark:['#33204f','#120c1c'] };
+var W = 1280, H = 720, GROUND = 625;
+var cv = document.getElementById('c'), ctx = cv.getContext('2d'), stageEl = document.getElementById('stage');
+var L = null, R = null, cur = 0, foe = 1, auto = false, speed = 1, wait = 0, pending = false, battle = false, turn = 0, bt = 0, over = 0, front = null;
+var vsT = 0, VSD = 2.6, vsHit = false, capEl = document.getElementById('cap');
+function bz(c) { return !!(c && c.act && !c.act.a.quirk); }
+function size() { var r = stageEl.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d); }
+window.addEventListener('resize', size); size();
+function scaleOf(rig) { if (!rig.area) return 350 / Math.max(rig.h, rig.w * .8); var s = 272.5 / Math.sqrt(rig.area); s = Math.min(s, 410 / rig.h, 480 / rig.w); return Math.max(s, 250 / rig.h); }
+function mk(rig, x, dir, el) { var c = new CR.Creature(rig, { x: x, y: GROUND, dir: dir, s: scaleOf(rig) }); c.el = el; c.hpMax = 700; c.hp = 700; c.hpShow = 700; c.hpLag = 700; c.noRevive = battle; c.qT = 2.5 + Math.random() * 3; return c; }
+var setupId = 0;
+function setup(a, b, go) {
+  cur = a; foe = b; pending = true; var my = ++setupId;
+  Promise.all([CR.load(LIST[a][0]), CR.load(LIST[b][0])]).then(function (rs) {
+    L = mk(rs[0], 340, 1, LIST[a][2]); R = mk(rs[1], 940, -1, LIST[b][2]); L.foe = R; R.foe = L; FX.clear(); CAM.reset(); pending = false; useSp = false; front = L; turn = 0; bt = 0; over = 0; mark(L);
+    if (battle) { vsT = VSD; vsHit = false; L.hidden = R.hidden = true; } else { vsT = 0; L.hidden = R.hidden = false; RX.enter(L); RX.enter(R); }
+    if (go) setTimeout(function () { if (my === setupId) attack(go === 'sp'); }, 1500);
+  });
+}
+var useSp = false;
+function attack(sp) { if (!L || bz(L) || pending || L.ko != null) return; useSp = !!sp; var a = ATK[LIST[cur][0]]; L.play(sp ? a.sp : a); front = L; mark(L); }
+function doTurn() {
+  var c = turn ? R : L, a = ATK[c.rig.id]; c.turns = (c.turns || 0) + 1; var sp = c.turns % 3 === 0, r = Math.random(), def = sp ? null : r < .14 ? 'dodge' : r < .28 ? 'guard' : null;
+  c.play(sp ? a.sp : a, { def: def }); useSp = sp; front = c; mark(c); turn ^= 1;
+}
+function mark(c) {
+  var ai = c === R ? foe : cur;
+  document.querySelectorAll('.card').forEach(function (e, i) { e.classList.toggle('on', i === cur); });
+  var a = ATK[LIST[ai][0]], el = LIST[ai][2]; if (useSp) a = a.sp;
+  document.getElementById('cap').innerHTML = '<b>' + LIST[ai][1] + '</b><span class="el" style="background:' + ATK.EL[el] + '">' + ELN[el] + '</span>' + (useSp ? '<span class="el" style="background:#ffcf4a">필살기</span>' : '') + '<div class="d">「' + a.name + '」 ' + a.desc + '</div>';
+  document.getElementById('hint').textContent = battle ? '자동 대결 중 · ' + LIST[cur][1] + ' vs ' + LIST[foe][1] : '상대: ' + LIST[foe][1];
+}
+function pickFoe(a) { var b; do { b = Math.random() * LIST.length | 0; } while (b === a); return b; }
+var ro = document.getElementById('roster');
+LIST.forEach(function (it, i) {
+  var d = document.createElement('div'); d.className = 'card';
+  d.innerHTML = '<div class="im" style="background-image:url(chars/' + it[0] + '/art.webp)"></div><div class="nm"><i style="background:' + ATK.EL[it[2]] + '"></i>' + it[1] + '</div><div class="ak">' + ATK[it[0]].name + '</div><div class="ak s">★ ' + ATK[it[0]].sp.name + '</div>';
+  d.onclick = function () { stopModes(); setup(i, foe === i ? pickFoe(i) : foe, true); };
+  ro.appendChild(d);
+});
+function stopModes() { auto = false; battle = false; document.getElementById('auto').classList.remove('on'); document.getElementById('bat').classList.remove('on'); if (L) L.noRevive = R.noRevive = false; }
+document.getElementById('again').onclick = function () { if (battle) stopModes(); attack(false); };
+document.getElementById('spb').onclick = function () { if (battle) stopModes(); attack(true); };
+document.getElementById('bat').onclick = function () { var on = !battle; stopModes(); battle = on; this.classList.toggle('on', on); if (on) setup(cur, foe, false); };
+document.getElementById('swap').onclick = function () { setup(cur, pickFoe(cur), true); };
+document.getElementById('auto').onclick = function () { var on = !auto; stopModes(); auto = on; this.classList.toggle('on', on); wait = 9; };
+document.getElementById('snd').onclick = function () { SFX.on = !SFX.on; this.classList.toggle('on', SFX.on); this.textContent = SFX.on ? '소리 켬' : '소리 끔'; SFX.unlock(); };
+window.addEventListener('pointerdown', function () { SFX.unlock(); }, true);
+document.getElementById('slow').onclick = function () { speed = speed === 1 ? .35 : 1; this.classList.toggle('on', speed !== 1); };
+function bg() {
+  var el = LIST[cur][2], c = BG[el], g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, c[0]); g.addColorStop(1, c[1]);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(255,255,255,.05)'; ctx.beginPath(); ctx.ellipse(W / 2, GROUND + 40, W * .62, 90, 0, 0, 7); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,.08)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, GROUND + 4); ctx.lineTo(W, GROUND + 4); ctx.stroke();
+}
+function shadow(c) { if (c.hidden) return; var f = c.feet(), lift = Math.min(1, Math.max(0, -c.root.y) / 200); ctx.fillStyle = 'rgba(0,0,0,' + (.35 * (1 - lift * .6)) + ')'; ctx.beginPath(); ctx.ellipse(f[0], GROUND + 4, c.width() * .42 * (1 - lift * .3), 16, 0, 0, 7); ctx.fill(); }
+function hpbar(c, x, right, dt) {
+  var w = 420, h = 18, x0 = right ? x - w : x, y = 22, it = c === L ? LIST[cur] : LIST[foe];
+  c.hpShow += (c.hp - c.hpShow) * Math.min(1, dt * 18); if (c.hp >= c.hpLag) c.hpLag = c.hp; else c.hpLag += (c.hp - c.hpLag) * Math.min(1, dt * 2.2);
+  ctx.save(); ctx.setTransform(cv.width / W, 0, 0, cv.width / W, 0, 0);
+  ctx.fillStyle = 'rgba(10,8,20,.75)'; ctx.fillRect(x0 - 3, y - 3, w + 6, h + 6);
+  var f = function (v) { return Math.max(0, v / c.hpMax) * w; };
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(right ? x0 + w - f(c.hpLag) : x0, y, f(c.hpLag), h);
+  var g = ctx.createLinearGradient(0, y, 0, y + h), r = c.hpShow / c.hpMax; g.addColorStop(0, r > .5 ? '#7cf08a' : r > .25 ? '#ffd54a' : '#ff6a6a'); g.addColorStop(1, r > .5 ? '#2fae4a' : r > .25 ? '#d09a1a' : '#c02a3a');
+  ctx.fillStyle = g; ctx.fillRect(right ? x0 + w - f(c.hpShow) : x0, y, f(c.hpShow), h);
+  ctx.font = '800 17px "Pretendard","Apple SD Gothic Neo",sans-serif'; ctx.textAlign = right ? 'right' : 'left'; ctx.fillStyle = '#fff'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,.6)';
+  var tx = right ? x : x; ctx.strokeText(it[1] + '  ' + Math.ceil(c.hp) + '/' + c.hpMax, tx, y + h + 22); ctx.fillText(it[1] + '  ' + Math.ceil(c.hp) + '/' + c.hpMax, tx, y + h + 22);
+  ctx.restore();
+}
+function sm(x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
+function panel(c, it, side, p) {
+  var si = sm(p / .16), out = sm((p - .8) / .2), off = side * (-(W * .62) * (1 - si) - (W * .62) * out), col = ATK.EL[it[2]];
+  ctx.save(); ctx.translate(off, 0); ctx.beginPath();
+  if (side < 0) { ctx.moveTo(-10, -10); ctx.lineTo(712, -10); ctx.lineTo(578, H + 10); ctx.lineTo(-10, H + 10); } else { ctx.moveTo(712, -10); ctx.lineTo(W + 10, -10); ctx.lineTo(W + 10, H + 10); ctx.lineTo(578, H + 10); }
+  ctx.closePath(); var g = ctx.createLinearGradient(side < 0 ? 0 : W, 0, 640, 0); g.addColorStop(0, '#0c0818'); g.addColorStop(1, col); ctx.fillStyle = g; ctx.fill(); ctx.save(); ctx.clip();
+  ctx.globalAlpha = .18; ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; for (var i = 0; i < 14; i++) { var x = (i * 110 + p * 600 * -side) % 1500 - 100; ctx.beginPath(); ctx.moveTo(x, H); ctx.lineTo(x + 160, 0); ctx.stroke(); } ctx.globalAlpha = 1;
+  var rig = c.rig, s = 1.55, hy = rig.head[1], k = c.s * s, fx = side < 0 ? 330 : 950;
+  RX.ghost(ctx, c, fx + side * -20 * p, 360 - (hy - rig.gy) * k + 30, { s: s, dir: side < 0 ? 1 : -1 });
+  ctx.restore();
+  ctx.font = '900 58px "Pretendard","Apple SD Gothic Neo",sans-serif'; ctx.textAlign = side < 0 ? 'left' : 'right'; ctx.lineWidth = 10; ctx.strokeStyle = 'rgba(10,6,20,.9)';
+  var tx = side < 0 ? 50 : W - 50; ctx.strokeText(it[1], tx, H - 70); ctx.fillStyle = '#fff'; ctx.fillText(it[1], tx, H - 70);
+  ctx.font = '800 22px "Pretendard","Apple SD Gothic Neo",sans-serif'; var lab = ELN[it[2]] + ' 속성', tw = ctx.measureText(lab).width + 24, bx = side < 0 ? 50 : W - 50 - tw;
+  ctx.fillStyle = col; ctx.fillRect(bx, H - 52, tw, 30); ctx.fillStyle = '#16121f'; ctx.textAlign = 'left'; ctx.fillText(lab, bx + 12, H - 29);
+  ctx.restore();
+}
+function drawVS(p) {
+  ctx.save(); ctx.setTransform(cv.width / W, 0, 0, cv.width / W, 0, 0);
+  var out = sm((p - .8) / .2); ctx.globalAlpha = .9 * (1 - out); ctx.fillStyle = '#06040e'; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1;
+  panel(L, LIST[cur], -1, p); panel(R, LIST[foe], 1, p);
+  var v = (p - .18) / .1; if (v > 0) {
+    var sc = v < 1 ? 3 - 2 * sm(v) : 1 + .04 * Math.sin(p * 40); ctx.globalAlpha = 1 - out;
+    if (v < 1.6) { ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 16 * Math.max(0, 1.6 - v); ctx.beginPath(); ctx.moveTo(712, 0); ctx.lineTo(578, H); ctx.stroke(); ctx.globalCompositeOperation = 'source-over'; }
+    ctx.translate(645, 360); ctx.rotate(-.12); ctx.scale(sc, sc); ctx.font = 'italic 900 150px "Pretendard","Apple SD Gothic Neo",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.lineWidth = 16; ctx.strokeStyle = '#140a24'; ctx.strokeText('VS', 0, 0); var g = ctx.createLinearGradient(0, -60, 0, 60); g.addColorStop(0, '#fff6b0'); g.addColorStop(1, '#ff8a2a'); ctx.fillStyle = g; ctx.fillText('VS', 0, 0);
+  }
+  ctx.restore();
+}
+function drawResult(q) {
+  var win = L.ko == null ? L : R, it = win === L ? LIST[cur] : LIST[foe], col = ATK.EL[it[2]], a = Math.min(1, q / .12, (1 - q) / .12);
+  ctx.save(); ctx.setTransform(cv.width / W, 0, 0, cv.width / W, 0, 0); ctx.globalAlpha = a;
+  ctx.fillStyle = 'rgba(6,4,14,.55)'; ctx.fillRect(0, 0, W, H);
+  var y0 = 230, h = 260, sl = sm(q / .15); ctx.save(); ctx.translate((1 - sl) * -W, 0); var g = ctx.createLinearGradient(0, 0, W, 0); g.addColorStop(0, 'rgba(10,6,20,.95)'); g.addColorStop(.5, col); g.addColorStop(1, 'rgba(10,6,20,.95)');
+  ctx.fillStyle = g; ctx.fillRect(0, y0, W, h); ctx.fillStyle = '#fff'; ctx.fillRect(0, y0, W, 4); ctx.fillRect(0, y0 + h - 4, W, 4);
+  ctx.save(); ctx.beginPath(); ctx.rect(0, y0, W, h); ctx.clip(); var rig = win.rig, s = 1.3, k = win.s * s; RX.ghost(ctx, win, 360, y0 + h / 2 - (rig.head[1] - rig.gy) * k + 40, { s: s, dir: 1 }); ctx.restore();
+  ctx.textAlign = 'left'; ctx.font = '900 30px "Pretendard","Apple SD Gothic Neo",sans-serif'; ctx.fillStyle = '#fff6b0'; ctx.fillText('WINNER', 640, y0 + 78);
+  ctx.font = '900 84px "Pretendard","Apple SD Gothic Neo",sans-serif'; ctx.lineWidth = 12; ctx.strokeStyle = 'rgba(10,6,20,.9)'; ctx.strokeText(it[1] + ' 승!', 640, y0 + 170); ctx.fillStyle = '#fff'; ctx.fillText(it[1] + ' 승!', 640, y0 + 170);
+  ctx.font = '700 22px "Pretendard","Apple SD Gothic Neo",sans-serif'; ctx.fillStyle = '#e6e0ff'; ctx.fillText('다음 대결을 준비하는 중…', 640, y0 + 215);
+  ctx.restore(); ctx.restore();
+}
+var last = performance.now();
+function frame(ts) {
+  requestAnimationFrame(frame);
+  try { frame0(ts); } catch (e) { console.error(e); ctx.setTransform(1, 0, 0, 1, 0, 0); }
+}
+function frame0(ts) {
+  var raw = Math.min(.05, (ts - last) / 1000) * speed; last = ts; var dt = raw * FX.timeK(raw);
+  var k = cv.width / W, sh = FX.shakeA;
+  FX.k = k; CAM.apply(ctx, k, (Math.random() - .5) * sh * k, (Math.random() - .5) * sh * k);
+  bg();
+  if (L && R && !pending) {
+    L.update(dt); R.update(dt); FX.update(dt); CAM.update(dt);
+    [L, R].forEach(function (c) { if (!c.act && c.ko == null) { c.qT -= raw; if (c.qT <= 0) { RX.quirk(c); c.qT = 5 + Math.random() * 4; } } });
+    if (vsT > 0) { vsT -= raw; if (!vsHit && vsT < VSD * .8) { vsHit = true; SFX.cutin(); SFX.hit('dragon', 'launch', true); } if (vsT <= .8 && L.hidden) { L.hidden = R.hidden = false; RX.enter(L); RX.enter(R); } }
+    if (battle && vsT <= 0) { if (L.ko != null || R.ko != null) { over += raw; if (over > 5) { over = 0; var na; do { na = Math.random() * LIST.length | 0; } while (na === cur); setup(na, pickFoe(na), false); } } else if (!bz(L) && !bz(R)) { bt += raw; if (bt > .8) { bt = 0; doTurn(); } } else bt = 0; }
+    if (auto && !bz(L)) { wait += raw; if (wait > 1.2) { wait = 0; if (!useSp) attack(true); else { var n = (cur + 1) % LIST.length; setup(n, pickFoe(n), true); } } }
+    FX.draw(ctx, true); shadow(L); shadow(R); if (front === R) { L.draw(ctx); R.draw(ctx); } else { R.draw(ctx); L.draw(ctx); } FX.draw(ctx);
+    hpbar(L, 24, false, raw); hpbar(R, W - 24, true, raw);
+    var hideCap = vsT > 0 || (battle && (L.ko != null || R.ko != null) && over > 2.1); if (capEl.style.opacity !== (hideCap ? '0' : '1')) capEl.style.opacity = hideCap ? '0' : '1';
+    if (vsT > 0) drawVS(1 - vsT / VSD);
+    if (battle && (L.ko != null || R.ko != null) && over > 2.1) drawResult(Math.min(1, (over - 2.1) / 2.9));
+  }
+  if (FX.flashA > .01) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = FX.flashA; ctx.fillStyle = FX.flashC; ctx.fillRect(0, 0, cv.width, cv.height); ctx.globalAlpha = 1; }
+}
+setup(0, 37, true);
+requestAnimationFrame(frame);
+window.DUEL = { setup: setup, attack: attack, get L() { return L; }, get R() { return R; }, attackR: function (sp) { var a = ATK[R.rig.id]; R.play(sp ? a.sp : a); front = R; useSp = !!sp; mark(R); }, LIST: LIST, step: function (dt) { L.update(dt); R.update(dt); FX.update(dt); CAM.update(dt); } };
+</script>
+</body>
+</html>
